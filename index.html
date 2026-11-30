@@ -138,6 +138,20 @@ details>summary::-webkit-details-marker{display:none}
 .checks input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
 .checks input:checked+span{color:var(--muted);text-decoration:line-through}
 .q-empty{color:var(--muted);font-style:italic;font-size:14.5px}
+.row.planned{cursor:default}
+.row.planned b{color:var(--muted);font-weight:500}
+.row.planned .d{color:var(--todo)}
+.row .h{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-left:6px;white-space:nowrap}
+.row .when{display:inline-block;font-size:12px;color:var(--copper);margin-left:6px}
+.outcomes{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.outcomes li{position:relative;padding-left:24px;max-width:68ch}
+.outcomes li::before{content:"";position:absolute;left:2px;top:.55em;width:10px;height:10px;border-radius:2px;background:var(--accent)}
+.method{counter-reset:st;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.method li{counter-increment:st;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
+.method li::before{content:counter(st);font-family:var(--f-display);font-weight:700;color:var(--copper);font-size:18px;line-height:1.3}
+.prog-mod{margin:34px 0 0}
+.prog-mod h2 a{color:inherit;text-decoration:none}
+.prog-mod h2 a:hover{color:var(--accent)}
 .know{font:600 12px var(--f-body);border:1px solid var(--line);background:var(--bg);color:var(--muted);padding:3px 9px;border-radius:999px;cursor:pointer;margin:2px 0 10px}
 .know.on{border-color:var(--ok);color:var(--ok)}
 .pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -237,7 +251,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
   const store = {
     get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
     set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -346,6 +360,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     const link = (href, label, pin) => `<a href="#${href}" class="${h === href ? 'on' : ''}">${pin || ''}<span>${label}</span></a>`;
     $('#nav').innerHTML =
       link('home', 'Головна', '<span class="pin">~</span>') +
+      link('program', 'Програма навчання', '<span class="pin">≡</span>') +
       `<div class="nav-label">Модулі</div>` +
       LIB.modules.map(m => link('m' + m.id, esc(m.title), `<span class="pin ${m.status}">${m.id}</span>`)).join('') +
       `<div class="nav-label">Довідка</div>` +
@@ -404,6 +419,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     });
   }
 
+  function planHtml(m){
+    const ls = lessonsOf(m.id), seen = new Set();
+    const rows = (m.plan || []).map(p => {
+      const l = ls.find(x => x.meta.id === p.id); if (l) seen.add(p.id);
+      const extra = `${p.h ? `<span class="h">~${p.h} год</span>` : ''}${p.when ? `<span class="when">${esc(p.when)}</span>` : ''}`;
+      return l
+        ? `<a class="row" href="#l-${p.id}"><span class="d">${esc(p.id)}</span><span><b>${esc(l.meta.title)}</b>${extra}<p>${inline(p.goal || l.meta.summary || '')}</p></span></a>`
+        : `<div class="row planned"><span class="d">${esc(p.id)}</span><span><b>${esc(p.title)}</b>${extra}<p>${inline(p.goal || '')}</p></span></div>`;
+    });
+    ls.filter(l => !seen.has(l.meta.id)).forEach(l => rows.push(lessonRow(l)));
+    return `<div class="list">${rows.join('')}</div>`;
+  }
+
   function moduleView(id){
     const m = LIB.modules.find(x => x.id === id); if (!m) return notFound();
     const done = store.get('practice', {}), ls = lessonsOf(id);
@@ -412,16 +440,20 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <h1>${esc(m.title)}</h1>
       <div class="meta"><span class="status ${m.status}">${STATUS[m.status]}</span></div>
       <p class="lede">${inline(m.intro)}</p>
-      <div class="facts"><div><small>Тижні</small>${esc(m.weeks)}</div><div><small>Результат на GitHub</small>${esc(m.result)}</div><div><small>Уроків у бібліотеці</small>${ls.length}</div></div>
+      <div class="facts"><div><small>Тижні</small>${esc(m.weeks)}</div><div><small>Результат на GitHub</small>${esc(m.result)}</div><div><small>Уроків готово</small>${ls.length}${m.plan ? ' з ' + m.plan.length : ''}</div></div>
       <div class="prose">
-        <h2>Уроки</h2>
-        ${ls.length ? `<div class="list">${ls.map(lessonRow).join('')}</div>` : `<p class="q-empty">Уроків цього модуля ще немає. Вони з'являться тут, щойно ми до нього дійдемо.</p>`}
+        ${m.prereq ? `<p><b>Перед стартом:</b> ${inline(m.prereq)}</p>` : ''}
+        ${m.outcomes ? `<h2>Після модуля ти вмієш</h2><ul class="outcomes">${m.outcomes.map(o => `<li>${inline(o)}</li>`).join('')}</ul>` : ''}
+        <h2>План уроків</h2>
+        ${m.plan || ls.length ? planHtml(m) : `<p class="q-empty">Уроків цього модуля ще немає.</p>`}
+        ${m.plan && m.plan.length > ls.length ? `<p class="q-empty">Сірі уроки ще не написані: вони з'являються, коли ми доходимо до модуля, і підлаштовуються під твоє залізо.</p>` : ''}
         <h2>Теорія</h2>
         <ul>${m.theory.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
         <h2>Практика</h2>
         <ul class="checks">${m.practice.map((p, i) => { const k = `${m.id}-${i}`; return `<li><label><input type="checkbox" id="pr-${k}" data-pr="${k}" ${done[k] ? 'checked' : ''}><span>${inline(p)}</span></label></li>`; }).join('')}</ul>
         <h2>Питання зі співбесід</h2>
         ${questionsHtml(m)}
+        ${m.exit ? `<h2>Модуль завершено, коли</h2><ul class="checks">${m.exit.map((p, i) => { const k = `x${m.id}-${i}`; return `<li><label><input type="checkbox" data-pr="${k}" ${done[k] ? 'checked' : ''}><span>${inline(p)}</span></label></li>`; }).join('')}</ul>` : ''}
         <h2>Джерела</h2>
         <p>${inline(m.sources)}</p>
       </div>
@@ -447,6 +479,21 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       ${isCheat ? '' : pager(prev && ['#l-' + prev.meta.id, 'Урок ' + prev.meta.id, prev.meta.title], next && ['#l-' + next.meta.id, 'Урок ' + next.meta.id, next.meta.title])}
     `);
     bindTags();
+  }
+
+  function programView(){
+    const M = LIB.method || {};
+    const total = LIB.modules.reduce((s, m) => s + (m.plan || []).length, 0);
+    const hours = LIB.modules.reduce((s, m) => s + (m.plan || []).reduce((a, p) => a + (p.h || 0), 0), 0);
+    view(`<div class="crumbs"><a href="#home">Головна</a></div><h1>Програма навчання</h1>
+      <p class="lede">${inline(M.intro || '')}</p>
+      <div class="facts"><div><small>Модулів</small>${LIB.modules.length}</div><div><small>Уроків у програмі</small>${total} (готово ${LESSONS.length})</div><div><small>Навантаження</small>~${hours} год · ${esc(M.pace || '')}</div></div>
+      <div class="prose">
+        ${M.cycle ? `<h2>Як проходити урок</h2><ol class="method">${M.cycle.map(c => `<li><span>${inline(c)}</span></li>`).join('')}</ol>` : ''}
+        ${M.rules ? `<h2>Правила</h2><ul>${M.rules.map(c => `<li>${inline(c)}</li>`).join('')}</ul>` : ''}
+        ${M.week ? `<h2>Тиждень</h2><table><thead><tr><th>День</th><th>Що робимо</th></tr></thead><tbody>${M.week.map(([d, t]) => `<tr><td>${esc(d)}</td><td style="white-space:normal">${inline(t)}</td></tr>`).join('')}</tbody></table>` : ''}
+        ${LIB.modules.map(m => `<section class="prog-mod"><h2><a href="#m${m.id}">Модуль ${m.id}. ${esc(m.title)}</a></h2><div class="meta"><span class="status ${m.status}">${STATUS[m.status]}</span><span>тижні ${esc(m.weeks)}</span></div>${planHtml(m)}</section>`).join('')}
+      </div>`);
   }
 
   function lessonsView(){
@@ -517,6 +564,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     else if ((m = h.match(/^l-(.+)$/))) { const d = LESSONS.find(l => l.meta.id === m[1]); d ? docView(d) : notFound(); }
     else if ((m = h.match(/^c-(.+)$/))) { const d = CHEATS.find(l => l.meta.id === m[1]); d ? docView(d, true) : notFound(); }
     else if (h === 'lessons') lessonsView();
+    else if (h === 'program') programView();
     else if (h === 'cheats') cheatsView();
     else if (h === 'interview') interviewView();
     else if (h === 'glossary') glossaryView();
