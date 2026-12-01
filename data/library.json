@@ -51,35 +51,51 @@
       "questions": [
         {
           "q": "Що робить `volatile` і коли без нього код зламається? Чи може змінна бути `const volatile`?",
-          "a": "`volatile` каже компілятору: значення може змінитися поза видимим потоком програми (ISR, регістр периферії, DMA, інша задача). Тому кожне звернення реально читає або пише пам'ять, і компілятор не кешує значення в регістрі. Класична поломка: прапорець, який ставить ISR, а `main` чекає його в `while (!flag);`. З `-O2` без `volatile` це нескінченний цикл. `const volatile` можливий: наприклад, регістр статусу тільки для читання. Програма не має права писати, а залізо його змінює."
+          "a": "`volatile` каже компілятору: значення може змінитися поза видимим потоком програми (ISR, регістр периферії, DMA, інша задача). Тому кожне звернення реально читає або пише пам'ять, і компілятор не кешує значення в регістрі. Класична поломка: прапорець, який ставить ISR, а `main` чекає його в `while (!flag);`. З `-O2` без `volatile` це нескінченний цикл. `const volatile` можливий: наприклад, регістр статусу тільки для читання. Програма не має права писати, а залізо його змінює.",
+          "qEn": "What does `volatile` do, and when does code break without it? Can a variable be `const volatile`?",
+          "aEn": "`volatile` tells the compiler the value can change outside the visible program flow (an ISR, a peripheral register, DMA, another task), so every access really reads or writes memory and is never cached in a register. Classic failure: a flag set in an ISR and polled in `while (!flag);` becomes an infinite loop at `-O2`. `const volatile` is valid, e.g. a read-only status register: software must not write it, but hardware changes it."
         },
         {
           "q": "Різниця між `const int *p`, `int * const p` і `const int * const p`.",
-          "a": "Читай справа наліво. `const int *p`: вказівник на константний int, міняти `*p` не можна, перенаправити `p` можна. `int * const p`: константний вказівник, `*p` міняти можна, `p` ні. `const int * const p`: не можна ні те, ні те."
+          "a": "Читай справа наліво. `const int *p`: вказівник на константний int, міняти `*p` не можна, перенаправити `p` можна. `int * const p`: константний вказівник, `*p` міняти можна, `p` ні. `const int * const p`: не можна ні те, ні те.",
+          "qEn": "What is the difference between `const int *p`, `int * const p` and `const int * const p`?",
+          "aEn": "Read right to left. `const int *p`: pointer to const int, you cannot change `*p` but can repoint `p`. `int * const p`: const pointer, `*p` can change, `p` cannot. `const int * const p`: neither can change."
         },
         {
           "q": "Де в пам'яті лежить глобальна ініціалізована змінна, неініціалізована, `static` у функції, рядковий літерал?",
-          "a": "Ініціалізована глобальна: `.data` (у RAM, початкове значення копіюється з flash при старті). Неініціалізована або нульова: `.bss` (обнуляється при старті). `static` у функції: теж `.data` або `.bss`, не стек. Рядковий літерал: `.rodata`, на МК це flash."
+          "a": "Ініціалізована глобальна: `.data` (у RAM, початкове значення копіюється з flash при старті). Неініціалізована або нульова: `.bss` (обнуляється при старті). `static` у функції: теж `.data` або `.bss`, не стек. Рядковий літерал: `.rodata`, на МК це flash.",
+          "qEn": "Where in memory do these live: an initialized global, an uninitialized global, a `static` local, a string literal?",
+          "aEn": "Initialized global: `.data` (RAM, initial value copied from flash at startup). Uninitialized or zero: `.bss` (zeroed at startup). A `static` local also lives in `.data` or `.bss`, not on the stack. A string literal: `.rodata`, which is flash on an MCU."
         },
         {
           "q": "Чому `sizeof` структури більший за суму полів?",
-          "a": "Через вирівнювання (alignment): компілятор вставляє padding, щоб `uint32_t` лежав за адресою, кратною 4. `struct { uint8_t a; uint32_t b; uint8_t c; }` на Cortex-M займає 12 байт, а якщо поставити поля від більших до менших, буде 8."
+          "a": "Через вирівнювання (alignment): компілятор вставляє padding, щоб `uint32_t` лежав за адресою, кратною 4. `struct { uint8_t a; uint32_t b; uint8_t c; }` на Cortex-M займає 12 байт, а якщо поставити поля від більших до менших, буде 8.",
+          "qEn": "Why is `sizeof` a struct larger than the sum of its fields?",
+          "aEn": "Alignment: the compiler inserts padding so a `uint32_t` sits at an address divisible by 4. `struct { uint8_t a; uint32_t b; uint8_t c; }` takes 12 bytes on Cortex-M; ordering fields from largest to smallest gives 8."
         },
         {
           "q": "Як визначити endianness у рантаймі? Напиши swap байтів `uint32_t`.",
-          "a": "`uint32_t x = 1; if (*(uint8_t *)&x == 1)` то little-endian (молодший байт за меншою адресою). Swap: `((x >> 24) & 0xFF) | ((x >> 8) & 0xFF00) | ((x << 8) & 0xFF0000) | (x << 24)`. На практиці є `__builtin_bswap32()` і інструкція `REV` на Cortex-M."
+          "a": "`uint32_t x = 1; if (*(uint8_t *)&x == 1)` то little-endian (молодший байт за меншою адресою). Swap: `((x >> 24) & 0xFF) | ((x >> 8) & 0xFF00) | ((x << 8) & 0xFF0000) | (x << 24)`. На практиці є `__builtin_bswap32()` і інструкція `REV` на Cortex-M.",
+          "qEn": "How do you detect endianness at runtime? Write a byte swap for `uint32_t`.",
+          "aEn": "`uint32_t x = 1; if (*(uint8_t *)&x == 1)` means little-endian (least significant byte at the lowest address). Swap: `((x >> 24) & 0xFF) | ((x >> 8) & 0xFF00) | ((x << 8) & 0xFF0000) | (x << 24)`. In practice use `__builtin_bswap32()` or the Cortex-M `REV` instruction."
         },
         {
           "q": "Перевір, чи число є степенем двійки, одним виразом.",
-          "a": "`x != 0 && (x & (x - 1)) == 0`. `x - 1` вимикає найменшу одиницю і вмикає всі біти праворуч від неї, тож у степені двійки після `&` лишається 0."
+          "a": "`x != 0 && (x & (x - 1)) == 0`. `x - 1` вимикає найменшу одиницю і вмикає всі біти праворуч від неї, тож у степені двійки після `&` лишається 0.",
+          "qEn": "Check whether a number is a power of two in a single expression.",
+          "aEn": "`x != 0 && (x & (x - 1)) == 0`. Subtracting 1 clears the lowest set bit and sets all bits below it, so for a power of two the AND is 0."
         },
         {
           "q": "Чому `malloc` небезпечний у фірмварі? Що таке фрагментація?",
-          "a": "Непередбачуваний час виконання, мало RAM, немає MMU, і нема кому обробити `NULL` о 3 ночі на об'єкті. Фрагментація: після багатьох `malloc`/`free` вільна пам'ять розбита на дрібні шматки, і великий блок вже не виділиться, хоча сумарно місця достатньо. Пристрій падає через тижні роботи. Тому використовують статичні масиви і пули фіксованих блоків."
+          "a": "Непередбачуваний час виконання, мало RAM, немає MMU, і нема кому обробити `NULL` о 3 ночі на об'єкті. Фрагментація: після багатьох `malloc`/`free` вільна пам'ять розбита на дрібні шматки, і великий блок вже не виділиться, хоча сумарно місця достатньо. Пристрій падає через тижні роботи. Тому використовують статичні масиви і пули фіксованих блоків.",
+          "qEn": "Why is `malloc` dangerous in firmware? What is fragmentation?",
+          "aEn": "Non-deterministic timing, little RAM, no MMU, and nobody to handle `NULL` at 3 a.m. in the field. Fragmentation: after many `malloc`/`free` calls free memory is split into small pieces, so a large block cannot be allocated even though the total is enough. The device fails after weeks of uptime. Use static arrays and fixed-size block pools instead."
         },
         {
           "q": "В чому проблема макросу `#define SQ(x) x*x`?",
-          "a": "Макрос підставляє текст: `SQ(a + 1)` стає `a + 1*a + 1`, тобто `2a + 1`. Виправлення `#define SQ(x) ((x) * (x))`, але `SQ(i++)` все одно двічі збільшить `i`. Найкраще `static inline` функція."
+          "a": "Макрос підставляє текст: `SQ(a + 1)` стає `a + 1*a + 1`, тобто `2a + 1`. Виправлення `#define SQ(x) ((x) * (x))`, але `SQ(i++)` все одно двічі збільшить `i`. Найкраще `static inline` функція.",
+          "qEn": "What is wrong with the macro `#define SQ(x) x*x`?",
+          "aEn": "Macros substitute text: `SQ(a + 1)` becomes `a + 1*a + 1`, i.e. `2a + 1`. `#define SQ(x) ((x) * (x))` fixes precedence, but `SQ(i++)` still increments `i` twice. Best: a `static inline` function."
         }
       ],
       "prereq": "нічого, крім ПК. Потрібні gcc (WSL або MSYS2), VS Code, Git. Усе налаштовуємо в уроці 1-0.",
@@ -178,22 +194,28 @@
       "sources": "RM0383 (Reference Manual STM32F411), Joseph Yiu «The Definitive Guide to ARM Cortex-M3/M4», курс «Bare-Metal Embedded C» (FastBit).",
       "questions": [
         {
-          "q": "Що відбувається від подачі живлення до першого рядка `main()`?"
+          "q": "Що відбувається від подачі живлення до першого рядка `main()`?",
+          "qEn": "What happens from power-on until the first line of `main()`?"
         },
         {
-          "q": "Різниця push-pull і open-drain. Де потрібен open-drain?"
+          "q": "Різниця push-pull і open-drain. Де потрібен open-drain?",
+          "qEn": "Push-pull vs open-drain. Where do you need open-drain?"
         },
         {
-          "q": "Чому запис у BSRR безпечніший за read-modify-write в ODR?"
+          "q": "Чому запис у BSRR безпечніший за read-modify-write в ODR?",
+          "qEn": "Why is writing to BSRR safer than read-modify-write on ODR?"
         },
         {
-          "q": "Harvard чи von Neumann? Чим МК відрізняється від мікропроцесора?"
+          "q": "Harvard чи von Neumann? Чим МК відрізняється від мікропроцесора?",
+          "qEn": "Harvard or von Neumann? How is a microcontroller different from a microprocessor?"
         },
         {
-          "q": "Що таке linker script і що в ньому визначено?"
+          "q": "Що таке linker script і що в ньому визначено?",
+          "qEn": "What is a linker script and what does it define?"
         },
         {
-          "q": "Як за даташитом перевірити, чи пін витримає світлодіод на 20 мА?"
+          "q": "Як за даташитом перевірити, чи пін витримає світлодіод на 20 мА?",
+          "qEn": "How do you check in the datasheet whether a pin can drive a 20 mA LED?"
         }
       ],
       "prereq": "модуль 1. Плата STM32 (Nucleo-F411RE або Black Pill F411 + ST-Link V2).",
@@ -287,25 +309,32 @@
       "sources": "Reference Manual твого МК, розділи NVIC, TIM, ADC, DMA.",
       "questions": [
         {
-          "q": "Що таке interrupt latency і від чого вона залежить?"
+          "q": "Що таке interrupt latency і від чого вона залежить?",
+          "qEn": "What is interrupt latency and what does it depend on?"
         },
         {
-          "q": "Чому не можна викликати `printf` в ISR?"
+          "q": "Чому не можна викликати `printf` в ISR?",
+          "qEn": "Why can't you call `printf` in an ISR?"
         },
         {
-          "q": "Змінна міняється в ISR і читається в `main`. Які дві речі потрібні, щоб це працювало?"
+          "q": "Змінна міняється в ISR і читається в `main`. Які дві речі потрібні, щоб це працювало?",
+          "qEn": "A variable is changed in an ISR and read in `main`. What two things do you need for this to work?"
         },
         {
-          "q": "Розрахуй PSC і ARR для 1 кГц з тактової 84 МГц."
+          "q": "Розрахуй PSC і ARR для 1 кГц з тактової 84 МГц.",
+          "qEn": "Calculate PSC and ARR for 1 kHz from an 84 MHz clock."
         },
         {
-          "q": "Polling проти interrupts проти DMA: коли що?"
+          "q": "Polling проти interrupts проти DMA: коли що?",
+          "qEn": "Polling vs interrupts vs DMA: when do you use each?"
         },
         {
-          "q": "Вибірка 10 кГц, сигнал 6 кГц. Що побачиш і як цього уникнути?"
+          "q": "Вибірка 10 кГц, сигнал 6 кГц. Що побачиш і як цього уникнути?",
+          "qEn": "You sample at 10 kHz and the signal is 6 kHz. What will you see and how do you avoid it?"
         },
         {
-          "q": "Навіщо watchdog і де його «годувати»?"
+          "q": "Навіщо watchdog і де його «годувати»?",
+          "qEn": "Why do you need a watchdog and where do you feed it?"
         }
       ],
       "prereq": "модуль 2. Серво SG90, потенціометр, світлодіоди.",
@@ -403,25 +432,32 @@
       "sources": "Даташити BME280, MPU6050; TI «Introduction to the Controller Area Network» (SLOA101).",
       "questions": [
         {
-          "q": "Порівняй UART, SPI, I2C. Що обереш для 10 датчиків на одній платі?"
+          "q": "Порівняй UART, SPI, I2C. Що обереш для 10 датчиків на одній платі?",
+          "qEn": "Compare UART, SPI and I2C. Which would you choose for 10 sensors on one board?"
         },
         {
-          "q": "Навіщо на I2C pull-up резистори і як підібрати номінал?"
+          "q": "Навіщо на I2C pull-up резистори і як підібрати номінал?",
+          "qEn": "Why does I2C need pull-up resistors and how do you choose their value?"
         },
         {
-          "q": "Як працює арбітраж у CAN? Що буде без термінаторів?"
+          "q": "Як працює арбітраж у CAN? Що буде без термінаторів?",
+          "qEn": "How does CAN arbitration work? What happens without terminators?"
         },
         {
-          "q": "Що таке CPOL і CPHA?"
+          "q": "Що таке CPOL і CPHA?",
+          "qEn": "What are CPOL and CPHA?"
         },
         {
-          "q": "UART губить байти на 115200. Як шукатимеш причину?"
+          "q": "UART губить байти на 115200. Як шукатимеш причину?",
+          "qEn": "UART loses bytes at 115200 baud. How would you find the cause?"
         },
         {
-          "q": "I2C-датчик не відповідає (NACK). Твої кроки?"
+          "q": "I2C-датчик не відповідає (NACK). Твої кроки?",
+          "qEn": "An I2C sensor does not respond (NACK). What are your steps?"
         },
         {
-          "q": "Різниця RS-232 і RS-485?"
+          "q": "Різниця RS-232 і RS-485?",
+          "qEn": "What is the difference between RS-232 and RS-485?"
         }
       ],
       "prereq": "модулі 2–3. Логічний аналізатор, BME280/MPU6050, дисплей SPI, USB-UART, 2 × SN65HVD230.",
@@ -527,25 +563,32 @@
       "sources": "«Mastering the FreeRTOS Real Time Kernel» (freertos.org), ESP-IDF Programming Guide, Digi-Key «Introduction to RTOS».",
       "questions": [
         {
-          "q": "Різниця між м'ютексом і бінарним семафором."
+          "q": "Різниця між м'ютексом і бінарним семафором.",
+          "qEn": "Mutex vs binary semaphore: what is the difference?"
         },
         {
-          "q": "Що таке priority inversion? Приклад Mars Pathfinder."
+          "q": "Що таке priority inversion? Приклад Mars Pathfinder.",
+          "qEn": "What is priority inversion? Explain the Mars Pathfinder case."
         },
         {
-          "q": "Чому не можна брати м'ютекс в ISR?"
+          "q": "Чому не можна брати м'ютекс в ISR?",
+          "qEn": "Why can't you take a mutex in an ISR?"
         },
         {
-          "q": "Як визначити розмір стека задачі?"
+          "q": "Як визначити розмір стека задачі?",
+          "qEn": "How do you determine a task's stack size?"
         },
         {
-          "q": "Чому `vTaskDelay` краще за порожній цикл? Різниця з `vTaskDelayUntil`?"
+          "q": "Чому `vTaskDelay` краще за порожній цикл? Різниця з `vTaskDelayUntil`?",
+          "qEn": "Why is `vTaskDelay` better than a busy loop? How is it different from `vTaskDelayUntil`?"
         },
         {
-          "q": "Коли RTOS не потрібна?"
+          "q": "Коли RTOS не потрібна?",
+          "qEn": "When do you not need an RTOS?"
         },
         {
-          "q": "Що таке таблиця розділів ESP32 і навіщо два OTA-розділи?"
+          "q": "Що таке таблиця розділів ESP32 і навіщо два OTA-розділи?",
+          "qEn": "What is the ESP32 partition table and why are there two OTA partitions?"
         }
       ],
       "prereq": "модулі 1–4. ESP32 (DevKit або ESP32-CAM), ESP-IDF v5.x.",
@@ -644,19 +687,24 @@
       "sources": "ESP-IDF Programming Guide (Wi-Fi, OTA, Security), специфікація MQTT 3.1.1 / 5.",
       "questions": [
         {
-          "q": "Поясни QoS 0, 1, 2 в MQTT. Що для телеметрії, а що для команди?"
+          "q": "Поясни QoS 0, 1, 2 в MQTT. Що для телеметрії, а що для команди?",
+          "qEn": "Explain MQTT QoS 0, 1 and 2. Which would you use for telemetry and which for a command?"
         },
         {
-          "q": "Як зробити OTA безпечним і що буде, якщо живлення зникне посередині?"
+          "q": "Як зробити OTA безпечним і що буде, якщо живлення зникне посередині?",
+          "qEn": "How do you make OTA secure, and what happens if power is lost in the middle?"
         },
         {
-          "q": "Чим відрізняються Secure Boot і Flash Encryption?"
+          "q": "Чим відрізняються Secure Boot і Flash Encryption?",
+          "qEn": "How do Secure Boot and Flash Encryption differ?"
         },
         {
-          "q": "Батарея 2000 мАгод, сон 10 мкА, раз на хвилину 2 с по 150 мА. Скільки проживе?"
+          "q": "Батарея 2000 мАгод, сон 10 мкА, раз на хвилину 2 с по 150 мА. Скільки проживе?",
+          "qEn": "A 2000 mAh battery, 10 µA in sleep, wakes once a minute for 2 s at 150 mA. How long will it last?"
         },
         {
-          "q": "Чому MQTT, а не HTTP, для слабких пристроїв?"
+          "q": "Чому MQTT, а не HTTP, для слабких пристроїв?",
+          "qEn": "Why MQTT rather than HTTP for constrained devices?"
         }
       ],
       "prereq": "модуль 5. Docker на ПК для брокера Mosquitto.",
@@ -743,16 +791,20 @@
       "sources": "Pro Git (git-scm.com/book), документація CMake, Unity (ThrowTheSwitch).",
       "questions": [
         {
-          "q": "Як дебажити HardFault? Де дивитись (CFSR, PC, LR на стеку)?"
+          "q": "Як дебажити HardFault? Де дивитись (CFSR, PC, LR на стеку)?",
+          "qEn": "How do you debug a HardFault? Where do you look (CFSR, PC, LR on the stack)?"
         },
         {
-          "q": "Як тестувати код, що працює з залізом, без заліза?"
+          "q": "Як тестувати код, що працює з залізом, без заліза?",
+          "qEn": "How do you test hardware-dependent code without hardware?"
         },
         {
-          "q": "Що таке MISRA C і навіщо вона?"
+          "q": "Що таке MISRA C і навіщо вона?",
+          "qEn": "What is MISRA C and why does it exist?"
         },
         {
-          "q": "Прошивка працює в Debug, а в Release (`-O2`) ні. Що перевіриш першим?"
+          "q": "Прошивка працює в Debug, а в Release (`-O2`) ні. Що перевіриш першим?",
+          "qEn": "Firmware works in Debug but not in Release (`-O2`). What do you check first?"
         }
       ],
       "prereq": "проходиться паралельно: кожен урок прив'язаний до модуля, з яким його брати.",
@@ -851,19 +903,24 @@
       "sources": "Усе з попередніх модулів.",
       "questions": [
         {
-          "q": "Яка була найскладніша проблема і як ти її знайшов?"
+          "q": "Яка була найскладніша проблема і як ти її знайшов?",
+          "qEn": "What was the hardest problem and how did you find it?"
         },
         {
-          "q": "Чому такий поділ на задачі і такі пріоритети?"
+          "q": "Чому такий поділ на задачі і такі пріоритети?",
+          "qEn": "Why did you split the work into these tasks with these priorities?"
         },
         {
-          "q": "Що буде при втраті Wi-Fi на 5 хвилин? Де буферизуєш дані?"
+          "q": "Що буде при втраті Wi-Fi на 5 хвилин? Де буферизуєш дані?",
+          "qEn": "What happens if Wi-Fi is lost for 5 minutes? Where do you buffer the data?"
         },
         {
-          "q": "Як масштабувати на 100 камер?"
+          "q": "Як масштабувати на 100 камер?",
+          "qEn": "How would you scale this to 100 cameras?"
         },
         {
-          "q": "Скільки RAM і flash займає прошивка? Як ти це міряв?"
+          "q": "Скільки RAM і flash займає прошивка? Як ти це міряв?",
+          "qEn": "How much RAM and flash does the firmware use? How did you measure it?"
         }
       ],
       "prereq": "модулі 1–7. Твій ESP32-CAM, опційно STM32 + CAN, KiCad.",
@@ -950,7 +1007,8 @@
     {
       "term": "Маска (bit mask)",
       "def": "Число, у якому одиниці стоять у бітах, з якими хочемо працювати. `0x7U << 4` це маска бітів 4–6.",
-      "lesson": "1-1"
+      "lesson": "1-1",
+      "en": "bit mask"
     },
     {
       "term": "Read-modify-write",
@@ -970,17 +1028,20 @@
     {
       "term": "Wrap-around",
       "def": "Беззнакові типи переповнюються за модулем 2ᴺ: для `uint8_t` 255 + 1 = 0. Це визначена поведінка, на відміну від знакових.",
-      "lesson": "1-1"
+      "lesson": "1-1",
+      "en": "wrap-around (modular overflow)"
     },
     {
       "term": "Регістр периферії",
       "def": "Комірка за фіксованою адресою (на STM32 від `0x4000_0000`), біти якої керують залізом. У C це `volatile uint32_t` за цією адресою.",
-      "lesson": "1-1"
+      "lesson": "1-1",
+      "en": "peripheral register"
     },
     {
       "term": "LSB / MSB",
       "def": "Least / Most Significant Bit: молодший (біт 0) і старший біт числа.",
-      "lesson": "1-1"
+      "lesson": "1-1",
+      "en": "least / most significant bit"
     },
     {
       "term": "volatile",
@@ -1003,17 +1064,20 @@
     {
       "term": "Saturation",
       "def": "Насичення: при переповненні значення впирається в межу (127, 255) замість wrap-around. Потрібне в DSP і керуванні.",
-      "lesson": "1-2"
+      "lesson": "1-2",
+      "en": "saturation arithmetic"
     },
     {
       "term": "Розширення знаку (sign extension)",
       "def": "При перетворенні знакового числа в ширший тип старші біти заповнюються знаковим бітом: `(int32_t)(int8_t)0xFF == -1`.",
-      "lesson": "1-2"
+      "lesson": "1-2",
+      "en": "sign extension"
     },
     {
       "term": "Вказівник (pointer)",
       "def": "Змінна, що зберігає адресу, плюс тип, який каже, як трактувати пам'ять за цією адресою. `&` бере адресу, `*` розіменовує.",
-      "lesson": "1-3"
+      "lesson": "1-3",
+      "en": "pointer"
     },
     {
       "term": "Dangling pointer",
@@ -1028,7 +1092,8 @@
     {
       "term": "FSM (скінченний автомат)",
       "def": "Модель, де система в кожен момент у одному зі станів і переходить між ними за подіями. Основа протоколів, кнопок, режимів.",
-      "lesson": "1-4"
+      "lesson": "1-4",
+      "en": "finite state machine (FSM)"
     },
     {
       "term": ".data / .bss",
@@ -1043,12 +1108,14 @@
     {
       "term": "Фрагментація heap",
       "def": "Вільна пам'ять розбита на дрібні шматки після багатьох `malloc`/`free`, і великий блок не виділяється. Головна причина уникати `malloc` у firmware.",
-      "lesson": "1-5"
+      "lesson": "1-5",
+      "en": "heap fragmentation"
     },
     {
       "term": "Padding",
       "def": "Порожні байти, які компілятор додає в структуру для вирівнювання полів.",
-      "lesson": "1-6"
+      "lesson": "1-6",
+      "en": "struct padding"
     },
     {
       "term": "Endianness",
@@ -1068,22 +1135,26 @@
     {
       "term": "Лінкер (linker)",
       "def": "Збирає об'єктні файли в один образ, розміщує секції за адресами з linker script і з'єднує виклики з функціями.",
-      "lesson": "1-7"
+      "lesson": "1-7",
+      "en": "linker"
     },
     {
       "term": ".map файл",
       "def": "Звіт лінкера: адреса і розмір кожної функції та змінної. Перше місце, куди дивляться, коли прошивка не влазить.",
-      "lesson": "1-7"
+      "lesson": "1-7",
+      "en": "map file"
     },
     {
       "term": "Ring buffer",
       "def": "Кільцевий буфер: FIFO-черга на масиві фіксованого розміру з індексами head і tail, що рухаються по колу.",
-      "lesson": "1-8"
+      "lesson": "1-8",
+      "en": "ring buffer / circular buffer"
     },
     {
       "term": "Unit-тест",
       "def": "Автоматична перевірка однієї поведінки модуля окремо від решти системи. У embedded запускаються на ПК без заліза.",
-      "lesson": "1-8"
+      "lesson": "1-8",
+      "en": "unit test"
     }
   ],
   "method": {
@@ -1126,5 +1197,6 @@
         "Повторення: питання співбесід уголос англійською, шпаргалки (1 год)"
       ]
     ]
-  }
+  },
+  "mistakes": []
 }
